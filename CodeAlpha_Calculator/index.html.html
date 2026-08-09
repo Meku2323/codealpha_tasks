@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cute Calculator</title>
+
+<!-- Using a friendly rounded font to match the soft, cute style -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  /* ------------------------------
+     Reset + basic page setup
+     ------------------------------ */
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Quicksand', sans-serif;
+    background: linear-gradient(135deg, #fdf6f0, #f6e9e0);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  /* ------------------------------
+     Calculator card
+     ------------------------------ */
+  .calculator {
+    background: #ffffff;
+    border-radius: 24px;
+    padding: 24px;
+    width: 100%;
+    max-width: 340px;
+    box-shadow: 0 12px 30px rgba(91, 70, 54, 0.12);
+  }
+
+  /* The screen that shows what you're typing and the result */
+  .display {
+    background: #fdf6f0;
+    border-radius: 16px;
+    padding: 24px 18px;
+    margin-bottom: 18px;
+    text-align: right;
+    overflow: hidden;
+  }
+
+  .display .previous {
+    font-size: 0.95rem;
+    color: #a08d7c;
+    min-height: 20px;
+    word-wrap: break-word;
+  }
+
+  .display .current {
+    font-size: 2.2rem;
+    font-weight: 600;
+    color: #5b4636;
+    word-wrap: break-word;
+    margin-top: 4px;
+  }
+
+  /* ------------------------------
+     Button grid
+     ------------------------------ */
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  button {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 600;
+    font-size: 1.2rem;
+    padding: 18px 0;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    background: #fdf6f0;
+    color: #5b4636;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  button:hover {
+    transform: scale(1.05);
+  }
+
+  /* gives a nice little "press down" feel when clicked */
+  button:active {
+    transform: scale(0.95);
+  }
+
+  /* number buttons */
+  .btn-number {
+    background: #fdf6f0;
+    color: #5b4636;
+  }
+
+  /* operator buttons (+, -, x, /) stand out in peach */
+  .btn-operator {
+    background: #f4a896;
+    color: #ffffff;
+  }
+
+  /* clear / delete buttons in a soft sage tone */
+  .btn-function {
+    background: #b5c9a8;
+    color: #ffffff;
+  }
+
+  /* the equals button is the star of the show, so it gets its own color */
+  .btn-equals {
+    background: #e78c76;
+    color: #ffffff;
+    grid-column: span 2;
+  }
+
+  /* the "0" button is nice and wide, standard calculator style */
+  .btn-zero {
+    grid-column: span 2;
+  }
+</style>
+</head>
+<body>
+
+  <div class="calculator">
+
+    <!-- Display screen -->
+    <div class="display">
+      <div class="previous" id="previousOperand"></div>
+      <div class="current" id="currentOperand">0</div>
+    </div>
+
+    <!-- Button grid -->
+    <div class="buttons">
+      <button class="btn-function" data-action="clear">AC</button>
+      <button class="btn-function" data-action="delete">DEL</button>
+      <button class="btn-operator" data-action="operator" data-value="÷">÷</button>
+      <button class="btn-operator" data-action="operator" data-value="×">×</button>
+
+      <button class="btn-number" data-action="number" data-value="7">7</button>
+      <button class="btn-number" data-action="number" data-value="8">8</button>
+      <button class="btn-number" data-action="number" data-value="9">9</button>
+      <button class="btn-operator" data-action="operator" data-value="-">-</button>
+
+      <button class="btn-number" data-action="number" data-value="4">4</button>
+      <button class="btn-number" data-action="number" data-value="5">5</button>
+      <button class="btn-number" data-action="number" data-value="6">6</button>
+      <button class="btn-operator" data-action="operator" data-value="+">+</button>
+
+      <button class="btn-number" data-action="number" data-value="1">1</button>
+      <button class="btn-number" data-action="number" data-value="2">2</button>
+      <button class="btn-number" data-action="number" data-value="3">3</button>
+      <button class="btn-equals" data-action="equals" style="grid-row: span 2;">=</button>
+
+      <button class="btn-number btn-zero" data-action="number" data-value="0">0</button>
+      <button class="btn-number" data-action="number" data-value=".">.</button>
+    </div>
+
+  </div>
+
+<script>
+  // ------------------------------
+  // Grab the pieces of the display we need to update
+  // ------------------------------
+  const previousOperandEl = document.getElementById("previousOperand");
+  const currentOperandEl = document.getElementById("currentOperand");
+
+  // These three variables hold everything about our current calculation
+  let currentOperand = "0";   // the number currently being typed
+  let previousOperand = "";   // the number typed before an operator was pressed
+  let operator = null;        // which operator is waiting to be used (+, -, ×, ÷)
+
+  // ------------------------------
+  // Update the screen to match our current state
+  // ------------------------------
+  function updateDisplay() {
+    currentOperandEl.textContent = currentOperand;
+
+    // show something like "12 +" above the current number, so you can see what's happening
+    previousOperandEl.textContent = operator
+      ? `${previousOperand} ${operator}`
+      : "";
+  }
+
+  // ------------------------------
+  // Handle typing a number or a decimal point
+  // ------------------------------
+  function inputNumber(value) {
+    // don't let the user add a second decimal point
+    if (value === "." && currentOperand.includes(".")) return;
+
+    // if the screen is just showing "0", typing a number should replace it,
+    // not get appended after it (nobody wants to see "05")
+    if (currentOperand === "0" && value !== ".") {
+      currentOperand = value;
+    } else {
+      currentOperand += value;
+    }
+  }
+
+  // ------------------------------
+  // Handle pressing an operator (+, -, ×, ÷)
+  // ------------------------------
+  function chooseOperator(value) {
+    // if there's already a pending calculation, run it first
+    // this lets you chain things like 5 + 3 + 2
+    if (operator !== null) {
+      calculate();
+    }
+
+    previousOperand = currentOperand;
+    operator = value;
+    currentOperand = "0";
+  }
+
+  // ------------------------------
+  // Do the actual math
+  // ------------------------------
+  function calculate() {
+    const prev = parseFloat(previousOperand);
+    const curr = parseFloat(currentOperand);
+
+    // nothing to calculate yet, just stop here
+    if (isNaN(prev) || isNaN(curr)) return;
+
+    let result;
+    switch (operator) {
+      case "+":
+        result = prev + curr;
+        break;
+      case "-":
+        result = prev - curr;
+        break;
+      case "×":
+        result = prev * curr;
+        break;
+      case "÷":
+        // dividing by zero isn't really "math", so we just show an error instead of crashing
+        result = curr === 0 ? "Error" : prev / curr;
+        break;
+      default:
+        return;
+    }
+
+    // round off tiny floating point errors (like 0.1 + 0.2 = 0.30000000004)
+    if (typeof result === "number") {
+      result = Math.round(result * 100000000) / 100000000;
+    }
+
+    currentOperand = result.toString();
+    operator = null;
+    previousOperand = "";
+  }
+
+  // ------------------------------
+  // Clear everything back to the starting state
+  // ------------------------------
+  function clearAll() {
+    currentOperand = "0";
+    previousOperand = "";
+    operator = null;
+  }
+
+  // ------------------------------
+  // Delete just the last character (like a backspace)
+  // ------------------------------
+  function deleteLast() {
+    currentOperand = currentOperand.slice(0, -1);
+    if (currentOperand === "") currentOperand = "0";
+  }
+
+  // ------------------------------
+  // Wire up all the button clicks
+  // ------------------------------
+  document.querySelectorAll("button").forEach(button => {
+    button.addEventListener("click", () => {
+      const action = button.dataset.action;
+      const value = button.dataset.value;
+
+      if (action === "number") inputNumber(value);
+      if (action === "operator") chooseOperator(value);
+      if (action === "equals") calculate();
+      if (action === "clear") clearAll();
+      if (action === "delete") deleteLast();
+
+      updateDisplay();
+    });
+  });
+
+  // ------------------------------
+  // Bonus: keyboard support
+  // ------------------------------
+  document.addEventListener("keydown", (e) => {
+    // typing a digit or a decimal point
+    if (e.key >= "0" && e.key <= "9") inputNumber(e.key);
+    if (e.key === ".") inputNumber(".");
+
+    // mapping keyboard symbols to our calculator's operator symbols
+    if (e.key === "+") chooseOperator("+");
+    if (e.key === "-") chooseOperator("-");
+    if (e.key === "*") chooseOperator("×");
+    if (e.key === "/") chooseOperator("÷");
+
+    // Enter or "=" both trigger the calculation
+    if (e.key === "Enter" || e.key === "=") {
+      e.preventDefault(); // stops Enter from doing anything unexpected on the page
+      calculate();
+    }
+
+    // Backspace deletes the last character, Escape clears everything
+    if (e.key === "Backspace") deleteLast();
+    if (e.key === "Escape") clearAll();
+
+    updateDisplay();
+  });
+
+  // Show the starting "0" on page load
+  updateDisplay();
+</script>
+
+</body>
+</html>
